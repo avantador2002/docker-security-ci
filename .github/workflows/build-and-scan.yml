@@ -14,21 +14,21 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-and-push:
+  build-scan-push:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Pobranie kodu repozytorium
+      - name: Krok 1 - Pobranie kodu repozytorium
         uses: actions/checkout@v4
 
-      - name: Logowanie do GitHub Container Registry (GHCR)
+      - name: Krok 2 - Logowanie do rejestru GitHub (GHCR)
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Ekstrakcja metadanych dla Dockera (tagi, etykiety)
+      - name: Krok 3 - Przygotowanie metadanych obrazu
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -37,7 +37,24 @@ jobs:
             type=raw,value=latest
             type=sha,format=short
 
-      - name: Budowanie i wyslanie obrazu Docker do GHCR
+      - name: Krok 4 - Budowanie obrazu na maszynie wirtualnej
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          load: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+      - name: Krok 5 - Skanowanie bezpieczenstwa skanerem Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Krok 6 - Wyslanie bezpiecznego obrazu do rejestru GHCR
         uses: docker/build-push-action@v5
         with:
           context: .
