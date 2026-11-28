@@ -14,21 +14,24 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-scan-push:
+  build-scan-sign:
     runs-on: ubuntu-latest
 
     steps:
       - name: Krok 1 - Pobranie kodu repozytorium
         uses: actions/checkout@v4
 
-      - name: Krok 2 - Logowanie do rejestru GitHub (GHCR)
+      - name: Krok 2 - Instalacja narzedzia Cosign
+        uses: sigstore/cosign-installer@v3.8.0
+
+      - name: Krok 3 - Logowanie do rejestru GitHub (GHCR)
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Krok 3 - Przygotowanie metadanych obrazu
+      - name: Krok 4 - Przygotowanie metadanych obrazu
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -37,14 +40,14 @@ jobs:
             type=raw,value=latest
             type=sha,format=short
 
-      - name: Krok 4 - Budowanie obrazu na maszynie wirtualnej
+      - name: Krok 5 - Budowanie obrazu na maszynie wirtualnej
         uses: docker/build-push-action@v5
         with:
           context: .
           load: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
-      - name: Krok 5 - Skanowanie bezpieczenstwa skanerem Trivy
+      - name: Krok 6 - Skanowanie bezpieczenstwa skanerem Trivy
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
@@ -54,10 +57,22 @@ jobs:
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
 
-      - name: Krok 6 - Wyslanie bezpiecznego obrazu do rejestru GHCR
+      - name: Krok 7 - Wyslanie przetestowanego obrazu do GHCR
+        id: build-and-push
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Krok 8 - Podpisanie obrazu Docker narzedziem Cosign
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.build-and-push.outputs.digest }}
+        run: |
+          images=""
+          for tag in ${TAGS}; do
+            images+="${tag}@${DIGEST} "
+          done
+          cosign sign --yes ${images}
