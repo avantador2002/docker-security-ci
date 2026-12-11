@@ -34,6 +34,11 @@ jobs:
         run: |
           docker push ghcr.io/${{ github.repository }}:unsigned-${{ github.run_id }}
 
+      
       - name: Krok 6 - Próba weryfikacji niepodpisanego obrazu
         run: |
-          cosign verify ghcr.io/${{ github.repository }}:unsigned-${{ github.run_id }}
+          cosign verify \
+            --certificate-identity-regexp="https://github.com/avantador2002/docker-security-ci/.*" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
+            ghcr.io/${{ github.repository }}:unsigned-${{ github.run_id }}
+
