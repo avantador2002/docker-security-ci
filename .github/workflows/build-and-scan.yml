@@ -62,7 +62,23 @@ jobs:
           severity: 'CRITICAL,HIGH'
           skip-files: '/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json'
 
-      - name: Krok 7 - Wyslanie przetestowanego obrazu do GHCR
+      - name: Krok 7 - Generowanie raportu SBOM w formacie CycloneDX
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          format: 'cyclonedx'
+          output: 'sbom.cdx.json'
+          exit-code: '0'
+          skip-files: '/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json'
+
+      - name: Krok 8 - Zapisanie raportu SBOM jako artefaktu
+        uses: actions/upload-artifact@v4
+        with:
+          name: raport-sbom-cyclonedx
+          path: sbom.cdx.json
+          if-no-files-found: error
+
+      - name: Krok 9 - Wyslanie przetestowanego obrazu do GHCR
         id: push
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
@@ -78,7 +94,7 @@ jobs:
 
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      - name: Krok 8 - Podpisanie obrazu Docker narzedziem Cosign
+      - name: Krok 10 - Podpisanie obrazu Docker narzedziem Cosign
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.push.outputs.digest }}
@@ -89,7 +105,7 @@ jobs:
           done
           cosign sign --yes ${images}
 
-      - name: Krok 9 - Weryfikacja autentycznosci podpisu obrazu
+      - name: Krok 11 - Weryfikacja autentycznosci podpisu obrazu
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
