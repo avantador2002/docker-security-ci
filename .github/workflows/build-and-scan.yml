@@ -1,5 +1,7 @@
 
-name: Build, Scan and Sign Docker Image
+name: Pipeline bezpieczeństwa obrazu Docker
+
+run-name: "Pipeline bezpieczeństwa #${{ github.run_number }}"
 
 on:
   push:
