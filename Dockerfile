@@ -8,7 +8,7 @@ RUN apt-get update && apt-get upgrade -y \
 
 # Aktualizacja narzedzi Pythona i usuniecie znanych podatnosci
 RUN python -m pip install --no-cache-dir --upgrade \
-    pip setuptools "wheel>=0.46.2" "jaraco.context>=6.1.0"
+    pip "setuptools>=78.1.1" "wheel>=0.46.2" "jaraco.context>=6.1.0"
 
 # Katalog roboczy
 WORKDIR /app
