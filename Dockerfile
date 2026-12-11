@@ -11,7 +11,7 @@ WORKDIR /app
 COPY requirements.txt .
 
 # 5. Aktualizacja narzedzi bazowych oraz instalacja bibliotek aplikacji
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+RUN pip install --no-cache-dir --upgrade "pip>=25.0" "setuptools>=78.1.1" "wheel>=0.45.1" && \
     pip install --no-cache-dir -r requirements.txt
 
 # 6. Kopiowanie kodu aplikacji
