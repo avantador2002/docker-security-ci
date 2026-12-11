@@ -1,0 +1,39 @@
+
+name: Test weryfikacji podpisu Cosign
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cosign-negative-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Krok 1 - Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Krok 2 - Instalacja Cosign
+        uses: sigstore/cosign-installer@v3.8.0
+
+      - name: Krok 3 - Logowanie do GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Krok 4 - Zbudowanie obrazu testowego
+        run: |
+          docker build -t ghcr.io/${{ github.repository }}:unsigned-${{ github.run_id }} .
+
+      - name: Krok 5 - Publikacja niepodpisanego obrazu
+        run: |
+          docker push ghcr.io/${{ github.repository }}:unsigned-${{ github.run_id }}
+
+      - name: Krok 6 - Próba weryfikacji niepodpisanego obrazu
+        run: |
+          cosign verify ghcr.io/${{ github.repository }}:unsigned-${{ github.run_id }}
