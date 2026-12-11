@@ -1,0 +1,39 @@
+
+name: Test blokowania podatnego obrazu Docker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-gate-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Krok 1 - Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Krok 2 - Przygotowanie podatnego obrazu testowego
+        run: |
+          cat > Dockerfile.security-test <<'EOF'
+          FROM python:3.11-slim
+          RUN python -m pip install --no-cache-dir setuptools==70.3.0
+          CMD ["python", "--version"]
+          EOF
+
+          docker build --no-cache \
+            -f Dockerfile.security-test \
+            -t security-gate-test:1.0 .
+
+      - name: Krok 3 - Test blokowania podatności przez Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: security-gate-test:1.0
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          skip-files: '/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json'
