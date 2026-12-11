@@ -1,0 +1,31 @@
+
+name: Test nieprawidłowej tożsamości Cosign
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  cosign-invalid-identity-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Krok 1 - Instalacja Cosign
+        uses: sigstore/cosign-installer@v3.8.0
+
+      - name: Krok 2 - Logowanie do GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Krok 3 - Weryfikacja z nieprawidłową tożsamością
+        run: |
+          cosign verify \
+            --certificate-identity-regexp="https://github.com/inny-uzytkownik/inny-projekt/.*" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
+            ghcr.io/avantador2002/docker-security-ci:latest
