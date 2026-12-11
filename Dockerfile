@@ -1,8 +1,8 @@
-# 1. Obraz bazowy: lekka wersja Pythona 3.11 oparta na Debianie
-FROM python:3.11-slim
+# 1. Obraz bazowy: lekki i bezpieczny Python 3.12 oparty na Alpine Linux
+FROM python:3.12-alpine
 
-# 2. Aktualizacja pakietow systemowych (usuniecie podatnosci CVE w systemie)
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# 2. Aktualizacja pakietow systemowych Alpine
+RUN apk update && apk upgrade --no-cache
 
 # 3. Katalog roboczy wewnatrz kontenera
 WORKDIR /app
@@ -20,8 +20,8 @@ COPY app.py .
 # 7. Informacja o porcie, na ktorym nasluchuje aplikacja
 EXPOSE 5000
 
-# 8. Utworzenie uzytkownika nieuprzywilejowanego (wazna praktyka bezpieczenstwa)
-RUN useradd -u 8888 appuser && chown -R appuser /app
+# 8. Utworzenie uzytkownika nieuprzywilejowanego (skladnia dla Alpine)
+RUN adduser -D -u 8888 appuser && chown -R appuser /app
 USER appuser
 
 # 9. Komenda uruchamiajaca aplikacje po starcie kontenera
