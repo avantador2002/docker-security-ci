@@ -1,24 +1,33 @@
-# 1. Obraz bazowy: lekka wersja Pythona 3.11 oparta na Debianie
+
+# Obraz bazowy Python 3.11
 FROM python:3.11-slim
 
-# 2. Katalog roboczy wewnatrz kontenera
+# Aktualizacja pakietow systemowych Debiana
+RUN apt-get update && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
+# Aktualizacja narzedzi Pythona i usuniecie znanych podatnosci
+RUN python -m pip install --no-cache-dir --upgrade \
+    pip setuptools "wheel>=0.46.2" "jaraco.context>=6.1.0"
+
+# Katalog roboczy
 WORKDIR /app
 
-# 3. Kopiowanie pliku zaleznosci do kontenera
+# Kopiowanie zaleznosci
 COPY requirements.txt .
 
-# 4. Instalacja bibliotek z wylaczeniem buforowania (zmniejsza rozmiar obrazu)
+# Instalacja bibliotek aplikacji
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 5. Kopiowanie kodu aplikacji
+# Kopiowanie kodu aplikacji
 COPY app.py .
 
-# 6. Informacja o porcie, na ktorym nasluchuje aplikacja
+# Port aplikacji
 EXPOSE 5000
 
-# 7. Utworzenie uzytkownika nieuprzywilejowanego (wazna praktyka bezpieczenstwa)
+# Uzytkownik nieuprzywilejowany
 RUN useradd -u 8888 appuser && chown -R appuser /app
 USER appuser
 
-# 8. Komenda uruchamiajaca aplikacje po starcie kontenera
+# Uruchomienie aplikacji
 CMD ["python", "app.py"]
