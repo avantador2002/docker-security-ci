@@ -7,7 +7,8 @@ RUN apt-get update && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Aktualizacja narzedzi Pythona i usuniecie znanych podatnosci
-RUN python -m pip install --no-cache-dir --upgrade \
+RUN python -m pip uninstall -y setuptools \
+    && python -m pip install --no-cache-dir --upgrade \
     pip "setuptools>=78.1.1" "wheel>=0.46.2" "jaraco.context>=6.1.0"
 
 # Katalog roboczy

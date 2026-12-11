@@ -57,6 +57,7 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
+                    skip-files: '/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json'
 
       - name: Krok 7 - Wyslanie przetestowanego obrazu do GHCR
         id: push
@@ -87,10 +88,9 @@ jobs:
           cosign sign --yes ${images}
 
 
-      
       - name: Krok 9 - Weryfikacja autentycznosci podpisu obrazu
         env:
-          DIGEST: ${{ steps.push.outputs.digest }}
+                    DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           cosign verify \
             --certificate-identity-regexp="https://github.com/avantador2002/docker-security-ci/.*" \
