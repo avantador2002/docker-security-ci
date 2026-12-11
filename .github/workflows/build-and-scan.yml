@@ -45,7 +45,8 @@ jobs:
         with:
           context: .
           load: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
       - name: Krok 6 - Skanowanie bezpieczenstwa skanerem Trivy
         uses: aquasecurity/trivy-action@master
@@ -58,18 +59,26 @@ jobs:
           severity: 'CRITICAL,HIGH'
 
       - name: Krok 7 - Wyslanie przetestowanego obrazu do GHCR
-        id: build-and-push
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+        id: push
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        run: |
+          set -euo pipefail
 
+          for tag in ${TAGS}; do
+            docker push "$tag"
+          done
+
+          DIGEST=$(docker image inspect "$IMAGE:latest" --format='{{index .RepoDigests 0}}' | cut -d@ -f2)
+
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+     
       - name: Krok 8 - Podpisanie obrazu Docker narzedziem Cosign
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
-          DIGEST: ${{ steps.build-and-push.outputs.digest }}
+          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           images=""
           for tag in ${TAGS}; do
@@ -77,9 +86,11 @@ jobs:
           done
           cosign sign --yes ${images}
 
+
+      
       - name: Krok 9 - Weryfikacja autentycznosci podpisu obrazu
         env:
-          DIGEST: ${{ steps.build-and-push.outputs.digest }}
+          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           cosign verify \
             --certificate-identity-regexp="https://github.com/avantador2002/docker-security-ci/.*" \
